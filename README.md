@@ -1,25 +1,37 @@
 # C++17 Data Structures & Algorithm Benchmark Lab
 
-A zero-dependency **C++17 Data Structures & Algorithm Benchmark Lab** paired with an interactive **GitHub Pages Web Visualizer**.
-
-The C++17 library implements four core structures and algorithms from scratch using only the C++ standard library, measures microsecond execution times across input sizes (`N = 100, 1,000, 5,000, 10,000`), and exports JSON results for an interactive browser lab.
+A C++17 implementation and empirical benchmarking lab covering core data structures and sorting algorithms, paired with a Chart.js and interactive stepper web visualizer (`docs/visualizer.js`) and automated GitHub Actions workflows (`.github/workflows/cpp_benchmark.yml`).
 
 ---
 
 ## Problem -> Approach -> Engineering Trade-offs
 
 ### The Problem
-Big-O notation describes how an algorithm scales as input size grows, but students and developers often struggle to connect abstract time complexity (`O(n^2)` vs. `O(n log n)`, or contiguous memory vs. pointer-linked nodes) to real microsecond wall-clock times. At the same time, running native C++ compilation on a public web server introduces operational overhead and security risks.
+Asymptotic complexity (`O(n log n)` vs. `O(n^2)` or hash probing behavior) only tells part of the story in practice. Cache locality, compiler optimizations, dynamic resizes, and CI runner CPU jitter all affect real-world latency, while step-by-step operations can be hard to trace from raw code alone.
 
 ### The Approach
-1. **Native C++17 Standard Library Implementation (`cpp/dsa_lab.hpp`):** Implements a Singly Linked List (compared against `std::vector`), an Open-Addressing Hash Table with linear probing and load-factor tracking, a Binary Search Tree (insert, search, in-order traversal, height), and Bubble Sort vs. Merge Sort.
-2. **Automated Benchmarking & CI (`cpp/benchmark.cpp`, `cpp/tests.cpp`, `.github/workflows/cpp_benchmark.yml`):** Compiles with `g++ -std=c++17 -Wall -Wextra`, runs unit tests with `<cassert>`, benchmarks `N = 100, 1,000, 5,000, 10,000` using `std::chrono::high_resolution_clock`, and writes `docs/data/benchmarks.json`.
-3. **Client-Side Interactive Lab (`docs/`):** Hosts a Chart.js Big-O Runtime Lab (linear and logarithmic scales) alongside an animated step-by-step algorithm visualizer (Bubble Sort, Merge Sort, and Binary Search) on GitHub Pages.
+This repository combines strict C++17 implementations, `<cassert>` unit tests, `<chrono>` benchmarks, and a browser visualizer:
+1. **Core C++17 Data Structures & Sorting (`cpp/dsa_lab.hpp`):** Implements `SinglyLinkedList`, `LinearProbeHashTable`, `BinarySearchTree`, `bubble_sort`, and `merge_sort` under strict compiler warning flags (`-std=c++17 -O2 -Wall -Wextra -Wpedantic`).
+2. **Automated Verification & Benchmarking (`cpp/tests.cpp` & `cpp/benchmark.cpp`):** Validates correctness with `<cassert>` unit tests and measures runtime across input sizes `N` using `std::chrono` with warmups/iterations and structured CSV/JSON output for CI (`cpp_benchmark.yml`) and `docs/data/`.
+3. **Interactive Visualizer & Stepper (`docs/index.html`, `docs/style.css`, `docs/visualizer.js`):** Renders benchmark series in Chart.js alongside a step-by-step operation tracer for sorting and data structure mutations.
 
 ### Engineering Trade-offs
-* **Pre-Computed Native C++ Benchmarks in CI + Static JSON on GitHub Pages vs. Live Cloud C++ Execution Server:** Running a cloud server to compile and execute C++ code for every visitor adds compute overhead and requires sandboxing. Running `g++` inside GitHub Actions on push/schedule and committing `docs/data/benchmarks.json` provides **authentic native C++ microsecond timings** and **instant browser loading** via GitHub Pages. The trade-off is that visitors explore pre-measured C++ timings for `N` up to `10,000` rather than submitting arbitrary C++ source code from the browser.
-* **Open-Addressing Linear Probing vs. Chaining Hash Table:** Linear probing keeps entries in a single contiguous array, improving CPU cache locality, though high load factors can cause clustering. Tracking `load_factor()` makes that trade-off visible.
-* **Custom Step Recording in Browser Stepper vs. Pre-Recorded Video:** Generating step snapshots in `docs/visualizer.js` lets visitors pause, step forward one comparison/swap at a time, and switch array distributions (`Random`, `Nearly Sorted`, `Reversed`) interactively on static assets.
+* **`-O2` Optimization with Strict Warnings (`-Wall -Wextra -Wpedantic`) vs. Unoptimized Debug Builds Only:** Testing under `-O2` exposes uninitialized reads, strict-aliasing or pointer/iterator assumptions, and real release-mode timing behavior that unoptimized builds can hide.
+* **Tombstone Markers in `LinearProbeHashTable` vs. Backward-Shift Deletion:** Using tombstones keeps `erase` simple and fast while preserving probe chains, at the cost of tracking load factor carefully and triggering resize/rehash thresholds so stale tombstones do not degrade lookups.
+* **Warmups, Multiple Iterations, and Bounded Large `N` in CI vs. Single-Pass Unbounded Runs:** Running warmups and multiple samples per `N` reduces CI timing noise, while keeping large `N` caps reasonable for `O(n^2)` `bubble_sort` prevents workflow timeouts on shared runners.
+
+---
+
+## Repository Layout
+
+* `.github/workflows/cpp_benchmark.yml` - CI workflow building C++17 tests and benchmarks
+* `cpp/dsa_lab.hpp` - C++17 data structures and sorting implementations
+* `cpp/tests.cpp` - `<cassert>` unit test suite
+* `cpp/benchmark.cpp` - `<chrono>` timing harness across input sizes `N`
+* `docs/index.html` - Visualizer page and expandable Runbook & Repro Notes drawer
+* `docs/style.css` - Dark-slate layout and high-contrast runbook styling
+* `docs/visualizer.js` - Chart.js timing chart and interactive algorithm/structure stepper
+* `docs/data/` - Generated benchmark timing data loaded by the visualizer
 
 ---
 
@@ -27,10 +39,8 @@ Big-O notation describes how an algorithm scales as input size grows, but studen
 
 ```mermaid
 flowchart LR
-    SRC[cpp/dsa_lab.hpp\ncpp/benchmark.cpp\ncpp/tests.cpp] -->|g++ -std=c++17 -Wall -Wextra| CI[GitHub Actions Runner]
-    CI -->|Run Unit Tests| ASSERT[tests_runner\n<cassert>]
-    CI -->|Measure Microseconds| BENCH[benchmark_runner\nstd::chrono]
-    BENCH -->|Write Metrics| JSON[docs/data/benchmarks.json]
-    JSON -->|Commit & Push| REPO[GitHub Public Repository]
-    REPO -->|Serve /docs| PAGES[GitHub Pages\nBig-O Lab + Stepper]
+    HPP[cpp/dsa_lab.hpp] --> TESTS[cpp/tests.cpp <cassert>]
+    HPP --> BENCH[cpp/benchmark.cpp <chrono>]
+    BENCH -->|CSV / JSON in docs/data/| CI[.github/workflows/cpp_benchmark.yml]
+    BENCH -->|Benchmark Series| VIZ[docs/visualizer.js + Chart.js]
 ```
