@@ -9,111 +9,110 @@
   <script src="visualizer.js" defer></script>
 </head>
 <body>
-  <header class="top-bar">
-    <div class="container header-inner">
+  <header class="site-header">
+    <div class="container header-row">
       <div>
-        <h1>C++17 DSA Benchmark &amp; Algorithm Visualizer</h1>
-        <p class="subtitle">Native C++17 Microsecond Timings + Interactive Step-by-Step Execution</p>
+        <h1>C++17 Data Structures &amp; Algorithm Benchmark Lab</h1>
+        <p class="subtitle">Empirical &lt;chrono&gt; Benchmarks, &lt;cassert&gt; Verification &amp; Interactive Stepper</p>
       </div>
-      <span class="pill">ISO C++17 • STL Only</span>
+      <div class="header-actions">
+        <button id="toggle-runbook-btn" class="btn btn-outline" aria-expanded="false" aria-controls="runbook-drawer">
+          Runbook &amp; Repro
+        </button>
+      </div>
     </div>
   </header>
 
-  <main class="container">
-    <!-- Section 1: Big-O Runtime Lab -->
-    <section class="card">
-      <div class="section-top">
-        <div>
-          <h2>1. Big-O Runtime Lab (C++17 &lt;chrono&gt; Microseconds)</h2>
-          <p class="muted">
-            Toggle series or switch between linear and logarithmic scale across input sizes <code>N = 100</code> to <code>10,000</code>.
-          </p>
-        </div>
-        <button id="toggle-scale-btn" class="btn btn-outline" type="button">
-          Scale: Linear
+  <!-- Expandable Runbook & Repro Notes Drawer -->
+  <section id="runbook-drawer" class="runbook-drawer hidden" aria-label="Runbook and Repro Notes">
+    <div class="container">
+      <div class="runbook-drawer-header">
+        <h2>Runbook &amp; Repro Notes</h2>
+        <button id="close-runbook-btn" class="btn btn-secondary btn-small" aria-label="Close Runbook &amp; Repro Notes">
+          Close &times;
         </button>
       </div>
-
-      <div id="metric-toggles" class="checkbox-row">
-        <label><input type="checkbox" class="metric-cb" value="bubble_sort_us" checked /> Bubble Sort O(n&sup2;)</label>
-        <label><input type="checkbox" class="metric-cb" value="merge_sort_us" checked /> Merge Sort O(n log n)</label>
-        <label><input type="checkbox" class="metric-cb" value="linked_list_insert_us" checked /> Linked List Insert</label>
-        <label><input type="checkbox" class="metric-cb" value="vector_insert_us" checked /> std::vector Insert</label>
-        <label><input type="checkbox" class="metric-cb" value="hash_insert_us" /> Hash Table Insert</label>
-        <label><input type="checkbox" class="metric-cb" value="bst_insert_us" /> BST Insert</label>
+      <p class="runbook-intro">
+        Verification steps for C++17 builds, unit tests, benchmark harnesses, visualizer checks, and CI troubleshooting:
+      </p>
+      <div class="runbook-grid">
+        <div class="runbook-panel">
+          <h3>Repro &amp; Verification Steps</h3>
+          <ul>
+            <li><strong>Compiler &amp; standard check:</strong> Compile with C++17 enabled and strict warnings (<code>g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic ...</code> or <code>clang++</code>).</li>
+            <li><strong>Unit tests (<code>&lt;cassert&gt;</code>):</strong> Build and run the test binary covering <code>SinglyLinkedList</code> (insert/erase/empty/traversal), <code>LinearProbeHashTable</code> (insert/lookup/update/erase/tombstones/resize), <code>BinarySearchTree</code> (insert/search/in-order traversal/edge cases), and <code>bubble_sort</code> vs. <code>merge_sort</code> (empty, single-element, sorted, reverse-sorted, duplicates).</li>
+            <li><strong>Benchmark run (<code>&lt;chrono&gt;</code>):</strong> Run the benchmark harness across defined input sizes (<code>N</code>) and confirm timing output formats cleanly (e.g., CSV or JSON) for the visualizer and GitHub Actions workflow.</li>
+            <li><strong>Visualizer check:</strong> Load the generated benchmark data into the Chart.js + stepper UI and step through sort/structure operations to verify labels, axes, and step states match the C++ logic.</li>
+          </ul>
+        </div>
+        <div class="runbook-panel">
+          <h3>Runbook &amp; Troubleshooting</h3>
+          <ul>
+            <li><strong>Compiler warning noise or UB under optimization:</strong> Always test with <code>-O2</code> alongside <code>-Wall -Wextra</code>; uninitialized variables or iterator/pointer assumptions often surface only when optimizations are enabled.</li>
+            <li><strong>Noisy microsecond timings in CI:</strong> Shared CI runners have CPU jitter; run multiple iterations/warmups per size <code>N</code>, take median or mean as designed, and treat small run-to-run fluctuations as normal rather than algorithmic regressions.</li>
+            <li><strong>Linear probing load factor or deletion bugs:</strong> Verify that erasing keys in <code>LinearProbeHashTable</code> does not break probe chains for subsequent inserted keys, and confirm table growth keeps lookup times predictable.</li>
+            <li><strong><code>bubble_sort</code> slow on large <code>N</code>:</strong> Keep large <code>N</code> caps reasonable in CI benchmarks so workflow runs stay fast and well within timeout limits.</li>
+          </ul>
+        </div>
       </div>
+    </div>
+  </section>
 
-      <div class="chart-box">
-        <canvas id="benchmarkChart"></canvas>
+  <main class="container main-content">
+    <section class="card controls-card" aria-label="Benchmark and Stepper Controls">
+      <div class="controls-grid">
+        <div>
+          <label for="algorithm-select">Algorithm / Structure Trace</label>
+          <select id="algorithm-select">
+            <option value="merge_sort">merge_sort vs. bubble_sort (N growth)</option>
+            <option value="hash_table">LinearProbeHashTable (insert / tombstone / resize)</option>
+            <option value="bst">BinarySearchTree (insert / search / in-order)</option>
+            <option value="linked_list">SinglyLinkedList (insert / erase / traversal)</option>
+          </select>
+        </div>
+        <div>
+          <label for="max-n-select">Benchmark Input Size Cap (N)</label>
+          <select id="max-n-select">
+            <option value="250">Up to N = 250 (Fast CI-friendly)</option>
+            <option value="500" selected>Up to N = 500</option>
+            <option value="1000">Up to N = 1,000</option>
+          </select>
+        </div>
+      </div>
+      <div class="stepper-bar">
+        <button id="prev-step-btn" class="btn btn-secondary">Previous Step</button>
+        <button id="next-step-btn" class="btn btn-primary">Next Step</button>
+        <button id="reset-step-btn" class="btn btn-outline">Reset</button>
+        <span id="step-indicator" class="step-indicator">Step 1 / 4</span>
       </div>
     </section>
 
-    <!-- Section 2: Interactive Algorithm Stepper -->
-    <section class="card">
-      <h2>2. Interactive Algorithm Stepper</h2>
-      <p class="muted">
-        Watch <strong>Bubble Sort</strong>, <strong>Merge Sort</strong>, or <strong>Binary Search</strong> step through comparisons, swaps, and search checks.
-      </p>
-
-      <div class="controls-grid">
-        <div class="control-item">
-          <label for="algo-select">Algorithm</label>
-          <select id="algo-select">
-            <option value="bubble">Bubble Sort (O(n&sup2;))</option>
-            <option value="merge">Merge Sort (O(n log n))</option>
-            <option value="binary_search">Binary Search on Sorted Array (O(log n))</option>
-          </select>
+    <section class="lab-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2>Runtime Scaling Chart (&lt;chrono&gt;)</h2>
+          <span id="chart-source-label" class="muted-text">Sampled timing curve across N</span>
         </div>
-
-        <div class="control-item">
-          <label for="dist-select">Array Distribution</label>
-          <select id="dist-select">
-            <option value="random">Random</option>
-            <option value="nearly_sorted">Nearly Sorted</option>
-            <option value="reversed">Reversed</option>
-          </select>
-        </div>
-
-        <div class="control-item">
-          <label for="size-range">Array Size: <span id="size-label">24</span></label>
-          <input id="size-range" type="range" min="10" max="60" value="24" />
-        </div>
-
-        <div class="control-item">
-          <label for="speed-range">Speed (ms/step): <span id="speed-label">120</span></label>
-          <input id="speed-range" type="range" min="25" max="500" step="25" value="120" />
+        <div class="chart-wrap">
+          <canvas id="benchmarkChart"></canvas>
         </div>
       </div>
 
-      <div id="target-row" class="target-row hidden">
-        <label for="target-input">Binary Search Target Value:</label>
-        <input id="target-input" type="number" value="45" />
+      <div class="card">
+        <div class="card-header">
+          <h2>Operation Stepper State</h2>
+          <span id="step-tag" class="pill">C++17 Trace</span>
+        </div>
+        <h3 id="step-title" class="step-title">1. Empty &amp; Single-Element Base Cases</h3>
+        <p id="step-desc" class="step-desc"></p>
+        <pre id="step-state-box" class="state-box"></pre>
       </div>
-
-      <div class="playback-bar">
-        <button id="play-btn" class="btn btn-primary" type="button">Play</button>
-        <button id="pause-btn" class="btn btn-secondary" type="button">Pause</button>
-        <button id="step-btn" class="btn btn-secondary" type="button">Step Forward</button>
-        <button id="reset-btn" class="btn btn-outline" type="button">New Array &amp; Reset</button>
-      </div>
-
-      <div class="stats-strip">
-        <div><strong>Comparisons:</strong> <span id="stat-comparisons">0</span></div>
-        <div><strong>Swaps / Writes:</strong> <span id="stat-swaps">0</span></div>
-        <div><strong>Step:</strong> <span id="stat-step">0 / 0</span></div>
-        <div id="step-description" class="step-desc">Ready. Click Play or Step Forward.</div>
-      </div>
-
-      <div id="bars-stage" class="bars-stage" aria-label="Algorithm visualization bars"></div>
     </section>
   </main>
 
-  <footer class="footer">
+  <footer class="site-footer">
     <div class="container">
-      <p>
-        <strong>Disclaimer:</strong> Independent educational &amp; computer science portfolio project.
-        Benchmarks are pre-computed in C++17 via GitHub Actions and visualized client-side in JavaScript.
-      </p>
+      <p>C++17 Data Structures &amp; Algorithm Benchmark Lab &bull; Verification &amp; Stepper Visualizer</p>
     </div>
   </footer>
 </body>
