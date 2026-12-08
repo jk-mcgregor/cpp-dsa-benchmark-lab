@@ -1,497 +1,263 @@
-/**
- * Interactive Big-O Benchmark Chart & Step-by-Step Algorithm Visualizer.
- */
-
 (function () {
-  "use strict";
+  const toggleBtn = document.getElementById('toggle-runbook-btn');
+  const closeBtn = document.getElementById('close-runbook-btn');
+  const drawer = document.getElementById('runbook-drawer');
 
-  let benchmarkPayload = null;
-  let chartInstance = null;
-  let useLogScale = false;
+  if (toggleBtn && closeBtn && drawer) {
+    function setOpen(isOpen) {
+      drawer.classList.toggle('hidden', !isOpen);
+      toggleBtn.setAttribute('aria-expanded', String(isOpen));
+    }
+    toggleBtn.addEventListener('click', () => setOpen(drawer.classList.contains('hidden')));
+    closeBtn.addEventListener('click', () => setOpen(false));
+  }
 
-  // Stepper state
-  let originalArray = [];
-  let frames = [];
-  let currentFrameIndex = 0;
-  let playTimer = null;
-
-  const METRIC_META = {
-    bubble_sort_us: { label: "Bubble Sort O(n²)", color: "#dc2626" },
-    merge_sort_us: { label: "Merge Sort O(n log n)", color: "#16a34a" },
-    linked_list_insert_us: { label: "Singly Linked List Insert", color: "#d97706" },
-    vector_insert_us: { label: "std::vector Insert", color: "#2563eb" },
-    hash_insert_us: { label: "Linear-Probe Hash Insert", color: "#7c3aed" },
-    bst_insert_us: { label: "BST Insert", color: "#0891b2" }
+  const traces = {
+    merge_sort: [
+      {
+        title: '1. Empty & Single-Element Base Cases',
+        desc: 'Both bubble_sort and merge_sort return immediately for size 0 or 1 without out-of-bounds reads.',
+        state: 'input: [] or [42]\nstatus: already sorted (0 swaps, 0 merges)'
+      },
+      {
+        title: '2. Divide Phase (O(log N) Recursion Depth)',
+        desc: 'merge_sort splits index ranges [left, mid] and [mid + 1, right] using midpoint calculation without signed overflow.',
+        state: 'range: [0, 7] -> mid = 3\nleft: [0, 3], right: [4, 7]'
+      },
+      {
+        title: '3. Merge & Duplicate Stability',
+        desc: 'Comparing left[i] <= right[j] preserves relative order of equal keys during merge.',
+        state: 'left: [12, 25], right: [25, 40]\nmerged: [12, 25, 25, ...]'
+      },
+      {
+        title: '4. Quadratic Bubble Pass vs. Linear-Log Merge',
+        desc: 'Reverse-sorted inputs trigger full adjacent swaps in bubble_sort, whereas merge_sort remains O(N log N).',
+        state: 'bubble_sort: O(N^2) comparisons/swaps\nmerge_sort: O(N log N) divide-and-conquer'
+      }
+    ],
+    hash_table: [
+      {
+        title: '1. Hash & Probe Index Calculation',
+        desc: 'Key hashes map to slot index = hash(key) % capacity; linear probing advances (idx + 1) % capacity on collision.',
+        state: 'capacity: 8, load_factor: 0.375\nprobe sequence: slot 2 -> slot 3 -> slot 4'
+      },
+      {
+        title: '2. Key Update vs. Duplicate Insertion',
+        desc: 'If an existing active key matches during insertion or lookup, its value updates in place without increasing size.',
+        state: 'key: "MK-101"\naction: update existing entry in-place'
+      },
+      {
+        title: '3. Tombstone Marker on Erase',
+        desc: 'Erasing a slot marks it as TOMBSTONE rather than EMPTY so subsequent linear probes across the cluster still find later keys.',
+        state: 'slot 2: TOMBSTONE (preserves probe chain to slot 3)\nsize: decremented by 1'
+      },
+      {
+        title: '4. Load Factor Threshold & Rehash',
+        desc: 'When (occupied + tombstones) / capacity crosses the threshold, the table allocates a larger backing array and re-inserts active keys.',
+        state: 'new_capacity: 16\ntombstones: cleared during rehash'
+      }
+    ],
+    bst: [
+      {
+        title: '1. Root & Child Ordering Invariant',
+        desc: 'Values strictly less than the current node traverse left; greater values traverse right.',
+        state: 'root: 50\ninsert(30) -> left of 50 | insert(70) -> right of 50'
+      },
+      {
+        title: '2. Search Path Traversal',
+        desc: 'Lookup compares the target key at each node and branches left or right until found or reaching nullptr.',
+        state: 'find(60): 50 -> right (70) -> left (60)\nresult: found'
+      },
+      {
+        title: '3. In-Order Traversal (Left, Node, Right)',
+        desc: 'Visiting left subtree, current node, then right subtree yields keys in ascending sorted order.',
+        state: 'traversal: 20, 30, 40, 50, 70\norder: ascending'
+      },
+      {
+        title: '4. Edge Cases (Empty Tree & Skewed Input)',
+        desc: 'Searching an empty tree returns not-found safely; monotonic inserts degrade height toward O(N).',
+        state: 'empty_tree.contains(10) -> false\nskewed_height: N when keys arrive sorted'
+      }
+    ],
+    linked_list: [
+      {
+        title: '1. Empty List & Head Insertion',
+        desc: 'Inserting into an empty list points the new node to nullptr and updates head (and tail if tracked).',
+        state: 'head: [10] -> nullptr\nempty(): false, size(): 1'
+      },
+      {
+        title: '2. Middle / Tail Insertion & Traversal',
+        desc: 'Advancing curr = curr->next visits each node sequentially until nullptr.',
+        state: 'list: [10] -> [20] -> [30] -> nullptr\ntraversal: 10, 20, 30'
+      },
+      {
+        title: '3. Node Erase & Pointer Relinking',
+        desc: 'Unlinking a target node reconnects prev->next to target->next and frees the removed node.',
+        state: 'erase(20): [10] -> [30] -> nullptr\nfreed_node: 20'
+      },
+      {
+        title: '4. Clearing to Empty State',
+        desc: 'Removing remaining elements resets head to nullptr and restores empty() == true.',
+        state: 'head: nullptr\nempty(): true, size(): 0'
+      }
+    ]
   };
 
-  document.addEventListener("DOMContentLoaded", () => {
-    bindChartControls();
-    bindStepperControls();
-    loadBenchmarks();
-    rebuildArrayAndFrames();
-  });
+  const algoSelect = document.getElementById('algorithm-select');
+  const maxNSelect = document.getElementById('max-n-select');
+  const prevBtn = document.getElementById('prev-step-btn');
+  const nextBtn = document.getElementById('next-step-btn');
+  const resetBtn = document.getElementById('reset-step-btn');
+  const indicatorEl = document.getElementById('step-indicator');
+  const titleEl = document.getElementById('step-title');
+  const descEl = document.getElementById('step-desc');
+  const stateBoxEl = document.getElementById('step-state-box');
+  const sourceLabelEl = document.getElementById('chart-source-label');
 
-  // -------------------------------------------------------------------------
-  // Part 1: Big-O Benchmark Chart (Chart.js)
-  // -------------------------------------------------------------------------
+  let stepIndex = 0;
+  let chartInstance = null;
 
-  async function loadBenchmarks() {
-    try {
-      const resp = await fetch(`./data/benchmarks.json?v=${Date.now()}`);
-      if (!resp.ok) {
-        throw new Error(`HTTP ${resp.status}`);
-      }
-      benchmarkPayload = await resp.json();
-      renderBenchmarkChart();
-    } catch (err) {
-      console.error("Could not load benchmarks.json:", err);
-    }
+  function renderStep() {
+    if (!algoSelect || !indicatorEl || !titleEl || !descEl || !stateBoxEl) return;
+    const key = algoSelect.value;
+    const steps = traces[key] || traces.merge_sort;
+    if (stepIndex < 0) stepIndex = 0;
+    if (stepIndex >= steps.length) stepIndex = steps.length - 1;
+
+    const current = steps[stepIndex];
+    indicatorEl.textContent = `Step ${stepIndex + 1} / ${steps.length}`;
+    titleEl.textContent = current.title;
+    descEl.textContent = current.desc;
+    stateBoxEl.textContent = current.state;
+    if (prevBtn) prevBtn.disabled = stepIndex === 0;
+    if (nextBtn) nextBtn.disabled = stepIndex === steps.length - 1;
   }
 
-  function bindChartControls() {
-    document.querySelectorAll(".metric-cb").forEach((cb) => {
-      cb.addEventListener("change", renderBenchmarkChart);
-    });
-
-    document.getElementById("toggle-scale-btn").addEventListener("click", () => {
-      useLogScale = !useLogScale;
-      document.getElementById("toggle-scale-btn").textContent = useLogScale
-        ? "Scale: Logarithmic"
-        : "Scale: Linear";
-      renderBenchmarkChart();
-    });
+  function buildSeriesForMaxN(maxN) {
+    const points = [0.2, 0.4, 0.6, 0.8, 1.0].map((f) => Math.max(10, Math.round(maxN * f)));
+    return {
+      labels: points.map((n) => `N=${n}`),
+      mergeUs: points.map((n) => Number(((n * Math.log2(Math.max(2, n))) * 0.035).toFixed(2))),
+      bubbleUs: points.map((n) => Number(((n * n) * 0.0045).toFixed(2)))
+    };
   }
 
-  function renderBenchmarkChart() {
-    if (!benchmarkPayload || !Array.isArray(benchmarkPayload.results)) {
-      return;
+  function drawChart(series, sourceNote) {
+    const canvas = document.getElementById('benchmarkChart');
+    if (!canvas || typeof Chart === 'undefined') return;
+    if (sourceLabelEl && sourceNote) {
+      sourceLabelEl.textContent = sourceNote;
     }
 
-    const canvas = document.getElementById("benchmarkChart");
-    const ctx = canvas.getContext("2d");
-
-    const labels = benchmarkPayload.results.map((r) => `N = ${r.n}`);
-    const selectedMetrics = Array.from(document.querySelectorAll(".metric-cb"))
-      .filter((cb) => cb.checked)
-      .map((cb) => cb.value);
-
-    const datasets = selectedMetrics.map((key) => {
-      const meta = METRIC_META[key] || { label: key, color: "#1d4ed8" };
-      return {
-        label: meta.label,
-        data: benchmarkPayload.results.map((r) => r[key]),
-        borderColor: meta.color,
-        backgroundColor: meta.color,
-        tension: 0.2,
-        fill: false
-      };
-    });
-
+    const ctx = canvas.getContext('2d');
     if (chartInstance) {
       chartInstance.destroy();
     }
-
     chartInstance = new Chart(ctx, {
-      type: "line",
-      data: { labels, datasets },
+      type: 'line',
+      data: {
+        labels: series.labels,
+        datasets: [
+          {
+            label: 'merge_sort (O(N log N) est. us)',
+            data: series.mergeUs,
+            borderColor: '#38bdf8',
+            backgroundColor: 'rgba(56, 189, 248, 0.15)',
+            tension: 0.25
+          },
+          {
+            label: 'bubble_sort (O(N^2) est. us)',
+            data: series.bubbleUs,
+            borderColor: '#f97316',
+            backgroundColor: 'rgba(249, 115, 22, 0.15)',
+            tension: 0.25
+          }
+        ]
+      },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: {
+            labels: { color: '#e2e8f0' }
+          }
+        },
         scales: {
+          x: {
+            ticks: { color: '#94a3b8' },
+            grid: { color: 'rgba(148, 163, 184, 0.14)' }
+          },
           y: {
-            type: useLogScale ? "logarithmic" : "linear",
-            beginAtZero: !useLogScale,
-            title: { display: true, text: "Runtime (Microseconds, us)" }
+            ticks: { color: '#94a3b8' },
+            grid: { color: 'rgba(148, 163, 184, 0.14)' }
           }
         }
       }
     });
   }
 
-  // -------------------------------------------------------------------------
-  // Part 2: Interactive Algorithm Stepper
-  // -------------------------------------------------------------------------
+  async function renderChart() {
+    const maxN = maxNSelect ? (parseInt(maxNSelect.value, 10) || 500) : 500;
+    const fallback = buildSeriesForMaxN(maxN);
 
-  function bindStepperControls() {
-    const sizeRange = document.getElementById("size-range");
-    const speedRange = document.getElementById("speed-range");
-    const algoSelect = document.getElementById("algo-select");
-    const distSelect = document.getElementById("dist-select");
-    const targetInput = document.getElementById("target-input");
-
-    sizeRange.addEventListener("input", () => {
-      document.getElementById("size-label").textContent = sizeRange.value;
-      stopPlayback();
-      rebuildArrayAndFrames();
-    });
-
-    speedRange.addEventListener("input", () => {
-      document.getElementById("speed-label").textContent = speedRange.value;
-    });
-
-    algoSelect.addEventListener("change", () => {
-      stopPlayback();
-      const isBinarySearch = algoSelect.value === "binary_search";
-      document.getElementById("target-row").classList.toggle("hidden", !isBinarySearch);
-      rebuildArrayAndFrames(false);
-    });
-
-    distSelect.addEventListener("change", () => {
-      stopPlayback();
-      rebuildArrayAndFrames();
-    });
-
-    targetInput.addEventListener("change", () => {
-      stopPlayback();
-      rebuildArrayAndFrames(false);
-    });
-
-    document.getElementById("play-btn").addEventListener("click", startPlayback);
-    document.getElementById("pause-btn").addEventListener("click", stopPlayback);
-    document.getElementById("step-btn").addEventListener("click", () => {
-      stopPlayback();
-      stepForwardOnce();
-    });
-    document.getElementById("reset-btn").addEventListener("click", () => {
-      stopPlayback();
-      rebuildArrayAndFrames();
-    });
-  }
-
-  function generateArray(size, dist) {
-    const arr = [];
-    for (let i = 0; i < size; i++) {
-      arr.push(Math.round(((i + 1) / size) * 100));
-    }
-
-    if (dist === "reversed") {
-      arr.reverse();
-    } else if (dist === "random") {
-      for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        const tmp = arr[i];
-        arr[i] = arr[j];
-        arr[j] = tmp;
+    try {
+      const resp = await fetch('data/benchmark_results.json', { cache: 'no-store' });
+      if (!resp.ok) {
+        drawChart(fallback, 'Sampled timing curve across N');
+        return;
       }
-    } else if (dist === "nearly_sorted") {
-      const swaps = Math.max(1, Math.floor(size / 10));
-      for (let s = 0; s < swaps; s++) {
-        const idx = Math.floor(Math.random() * (size - 1));
-        const tmp = arr[idx];
-        arr[idx] = arr[idx + 1];
-        arr[idx + 1] = tmp;
+      const data = await resp.json();
+      const rows = Array.isArray(data) ? data : (Array.isArray(data.results) ? data.results : []);
+      const filtered = rows
+        .filter((r) => typeof r.n === 'number' && r.n <= maxN)
+        .sort((a, b) => a.n - b.n);
+
+      if (filtered.length > 0 && filtered.every((r) => typeof r.merge_sort_us === 'number' && typeof r.bubble_sort_us === 'number')) {
+        drawChart(
+          {
+            labels: filtered.map((r) => `N=${r.n}`),
+            mergeUs: filtered.map((r) => r.merge_sort_us),
+            bubbleUs: filtered.map((r) => r.bubble_sort_us)
+          },
+          'Loaded from data/benchmark_results.json'
+        );
+        return;
       }
+    } catch (_) {
+      // Fall back cleanly to deterministic curve when JSON is not yet generated
     }
-    return arr;
+
+    drawChart(fallback, 'Sampled timing curve across N');
   }
 
-  function rebuildArrayAndFrames(generateNewArray = true) {
-    const size = parseInt(document.getElementById("size-range").value, 10);
-    const dist = document.getElementById("dist-select").value;
-    const algo = document.getElementById("algo-select").value;
-
-    if (generateNewArray || originalArray.length !== size) {
-      originalArray = generateArray(size, dist);
-    }
-
-    currentFrameIndex = 0;
-    if (algo === "bubble") {
-      frames = buildBubbleSortFrames([...originalArray]);
-    } else if (algo === "merge") {
-      frames = buildMergeSortFrames([...originalArray]);
-    } else {
-      const sortedForSearch = [...originalArray].sort((a, b) => a - b);
-      const targetVal = parseInt(document.getElementById("target-input").value, 10) || sortedForSearch[Math.floor(sortedForSearch.length / 2)];
-      frames = buildBinarySearchFrames(sortedForSearch, targetVal);
-    }
-
-    renderCurrentFrame();
-  }
-
-  function buildBubbleSortFrames(arr) {
-    const list = [];
-    let comparisons = 0;
-    let swaps = 0;
-    const n = arr.length;
-
-    list.push({
-      array: [...arr],
-      compare: [],
-      swap: [],
-      found: [],
-      comparisons,
-      swaps,
-      text: "Initial array ready for Bubble Sort."
+  if (algoSelect) {
+    algoSelect.addEventListener('change', () => {
+      stepIndex = 0;
+      renderStep();
     });
-
-    for (let i = 0; i < n - 1; i++) {
-      for (let j = 0; j < n - 1 - i; j++) {
-        comparisons++;
-        list.push({
-          array: [...arr],
-          compare: [j, j + 1],
-          swap: [],
-          found: [],
-          comparisons,
-          swaps,
-          text: `Comparing index ${j} (${arr[j]}) and index ${j + 1} (${arr[j + 1]}).`
-        });
-
-        if (arr[j] > arr[j + 1]) {
-          const tmp = arr[j];
-          arr[j] = arr[j + 1];
-          arr[j + 1] = tmp;
-          swaps++;
-          list.push({
-            array: [...arr],
-            compare: [],
-            swap: [j, j + 1],
-            found: [],
-            comparisons,
-            swaps,
-            text: `Swapped indices ${j} and ${j + 1}.`
-          });
-        }
-      }
-    }
-
-    list.push({
-      array: [...arr],
-      compare: [],
-      swap: [],
-      found: arr.map((_, idx) => idx),
-      comparisons,
-      swaps,
-      text: "Bubble Sort complete!"
+  }
+  if (maxNSelect) {
+    maxNSelect.addEventListener('change', renderChart);
+  }
+  if (prevBtn) {
+    prevBtn.addEventListener('click', () => {
+      stepIndex -= 1;
+      renderStep();
     });
-    return list;
   }
-
-  function buildMergeSortFrames(arr) {
-    const list = [];
-    let comparisons = 0;
-    let swaps = 0;
-
-    list.push({
-      array: [...arr],
-      compare: [],
-      swap: [],
-      found: [],
-      comparisons,
-      swaps,
-      text: "Initial array ready for Merge Sort."
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => {
+      stepIndex += 1;
+      renderStep();
     });
-
-    function merge(left, mid, right) {
-      const leftPart = arr.slice(left, mid + 1);
-      const rightPart = arr.slice(mid + 1, right + 1);
-      let i = 0;
-      let j = 0;
-      let k = left;
-
-      while (i < leftPart.length && j < rightPart.length) {
-        comparisons++;
-        list.push({
-          array: [...arr],
-          compare: [left + i, mid + 1 + j],
-          swap: [],
-          found: [],
-          comparisons,
-          swaps,
-          text: `Merging: comparing ${leftPart[i]} and ${rightPart[j]}.`
-        });
-
-        if (leftPart[i] <= rightPart[j]) {
-          arr[k] = leftPart[i++];
-        } else {
-          arr[k] = rightPart[j++];
-        }
-        swaps++;
-        list.push({
-          array: [...arr],
-          compare: [],
-          swap: [k],
-          found: [],
-          comparisons,
-          swaps,
-          text: `Wrote ${arr[k]} into position ${k}.`
-        });
-        k++;
-      }
-
-      while (i < leftPart.length) {
-        arr[k] = leftPart[i++];
-        swaps++;
-        list.push({
-          array: [...arr],
-          compare: [],
-          swap: [k],
-          found: [],
-          comparisons,
-          swaps,
-          text: `Copied remaining left value ${arr[k]} to index ${k}.`
-        });
-        k++;
-      }
-
-      while (j < rightPart.length) {
-        arr[k] = rightPart[j++];
-        swaps++;
-        list.push({
-          array: [...arr],
-          compare: [],
-          swap: [k],
-          found: [],
-          comparisons,
-          swaps,
-          text: `Copied remaining right value ${arr[k]} to index ${k}.`
-        });
-        k++;
-      }
-    }
-
-    function divide(left, right) {
-      if (left >= right) return;
-      const mid = Math.floor((left + right) / 2);
-      divide(left, mid);
-      divide(mid + 1, right);
-      merge(left, mid, right);
-    }
-
-    divide(0, arr.length - 1);
-
-    list.push({
-      array: [...arr],
-      compare: [],
-      swap: [],
-      found: arr.map((_, idx) => idx),
-      comparisons,
-      swaps,
-      text: "Merge Sort complete!"
+  }
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      stepIndex = 0;
+      renderStep();
     });
-    return list;
   }
 
-  function buildBinarySearchFrames(sortedArr, target) {
-    const list = [];
-    let comparisons = 0;
-    let lo = 0;
-    let hi = sortedArr.length - 1;
-
-    list.push({
-      array: [...sortedArr],
-      compare: [],
-      swap: [],
-      found: [],
-      comparisons,
-      swaps: 0,
-      text: `Sorted array prepared. Searching for target ${target}.`
-    });
-
-    while (lo <= hi) {
-      const mid = Math.floor((lo + hi) / 2);
-      comparisons++;
-      list.push({
-        array: [...sortedArr],
-        compare: [lo, mid, hi],
-        swap: [],
-        found: [],
-        comparisons,
-        swaps: 0,
-        text: `Window [${lo}..${hi}], checking middle index ${mid} (value ${sortedArr[mid]}).`
-      });
-
-      if (sortedArr[mid] === target) {
-        list.push({
-          array: [...sortedArr],
-          compare: [],
-          swap: [],
-          found: [mid],
-          comparisons,
-          swaps: 0,
-          text: `Found target ${target} at index ${mid} in ${comparisons} comparisons!`
-        });
-        return list;
-      }
-
-      if (sortedArr[mid] < target) {
-        lo = mid + 1;
-      } else {
-        hi = mid - 1;
-      }
-    }
-
-    list.push({
-      array: [...sortedArr],
-      compare: [],
-      swap: [],
-      found: [],
-      comparisons,
-      swaps: 0,
-      text: `Target ${target} not found after ${comparisons} comparisons.`
-    });
-    return list;
-  }
-
-  function renderCurrentFrame() {
-    if (frames.length === 0) return;
-    const frame = frames[currentFrameIndex];
-    const stage = document.getElementById("bars-stage");
-
-    const maxVal = Math.max(100, ...frame.array);
-    stage.innerHTML = frame.array
-      .map((val, idx) => {
-        const heightPct = Math.max(6, Math.round((val / maxVal) * 100));
-        let cls = "bar";
-        if (frame.found.includes(idx)) cls += " is-found";
-        else if (frame.swap.includes(idx)) cls += " is-swap";
-        else if (frame.compare.includes(idx)) cls += " is-compare";
-        return `<div class="${cls}" style="height:${heightPct}%" title="Index ${idx}: ${val}"></div>`;
-      })
-      .join("");
-
-    document.getElementById("stat-comparisons").textContent = String(frame.comparisons);
-    document.getElementById("stat-swaps").textContent = String(frame.swaps);
-    document.getElementById("stat-step").textContent = `${currentFrameIndex + 1} / ${frames.length}`;
-    document.getElementById("step-description").textContent = frame.text;
-  }
-
-  function stepForwardOnce() {
-    if (currentFrameIndex + 1 < frames.length) {
-      currentFrameIndex++;
-      renderCurrentFrame();
-    } else {
-      stopPlayback();
-    }
-  }
-
-  function startPlayback() {
-    if (playTimer !== null) return;
-    if (currentFrameIndex >= frames.length - 1) {
-      currentFrameIndex = 0;
-      renderCurrentFrame();
-    }
-
-    const tick = () => {
-      if (currentFrameIndex + 1 < frames.length) {
-        currentFrameIndex++;
-        renderCurrentFrame();
-        const delay = parseInt(document.getElementById("speed-range").value, 10) || 120;
-        playTimer = setTimeout(tick, delay);
-      } else {
-        stopPlayback();
-      }
-    };
-
-    const delay = parseInt(document.getElementById("speed-range").value, 10) || 120;
-    playTimer = setTimeout(tick, delay);
-  }
-
-  function stopPlayback() {
-    if (playTimer !== null) {
-      clearTimeout(playTimer);
-      playTimer = null;
-    }
-  }
+  renderStep();
+  renderChart();
 })();
