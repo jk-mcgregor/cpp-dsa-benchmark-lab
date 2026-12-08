@@ -1,0 +1,41 @@
+name: C++17 DSA Tests and Benchmarks
+
+on:
+  push:
+    branches: [ main ]
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-test-benchmark:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile and run C++17 unit tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -O2 cpp/tests.cpp -o tests_runner
+          ./tests_runner
+
+      - name: Compile and run C++17 chrono benchmarks
+        run: |
+          g++ -std=c++17 -Wall -Wextra -O2 cpp/benchmark.cpp -o benchmark_runner
+          ./benchmark_runner
+
+      - name: Commit updated benchmarks.json if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data/benchmarks.json
+          if git diff --staged --quiet; then
+            echo "No benchmark JSON changes to commit."
+          else
+            git commit -m "chore(data): update C++17 chrono benchmarks.json [skip ci]"
+            git push
+          fi
