@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>C++17 Data Structures &amp; Algorithm Benchmark Lab</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="visualizer.js" defer></script>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="container header-inner">
+      <div>
+        <h1>C++17 DSA Benchmark &amp; Algorithm Visualizer</h1>
+        <p class="subtitle">Native C++17 Microsecond Timings + Interactive Step-by-Step Execution</p>
+      </div>
+      <span class="pill">GitHub Pages Lab</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Section 1: Big-O Runtime Lab -->
+    <section class="card">
+      <div class="section-top">
+        <div>
+          <h2>1. Big-O Runtime Lab (C++17 &lt;chrono&gt; Microseconds)</h2>
+          <p class="muted">
+            Toggle series or switch between linear and logarithmic scale across input sizes <code>N = 100</code> to <code>10,000</code>.
+          </p>
+        </div>
+        <button id="toggle-scale-btn" class="btn btn-outline" type="button">
+          Scale: Linear
+        </button>
+      </div>
+
+      <div id="metric-toggles" class="checkbox-row">
+        <label><input type="checkbox" class="metric-cb" value="bubble_sort_us" checked /> Bubble Sort O(n&sup2;)</label>
+        <label><input type="checkbox" class="metric-cb" value="merge_sort_us" checked /> Merge Sort O(n log n)</label>
+        <label><input type="checkbox" class="metric-cb" value="linked_list_insert_us" checked /> Linked List Insert</label>
+        <label><input type="checkbox" class="metric-cb" value="vector_insert_us" checked /> std::vector Insert</label>
+        <label><input type="checkbox" class="metric-cb" value="hash_insert_us" /> Hash Table Insert</label>
+        <label><input type="checkbox" class="metric-cb" value="bst_insert_us" /> BST Insert</label>
+      </div>
+
+      <div class="chart-box">
+        <canvas id="benchmarkChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive Algorithm Stepper -->
+    <section class="card">
+      <h2>2. Interactive Algorithm Stepper</h2>
+      <p class="muted">
+        Watch <strong>Bubble Sort</strong>, <strong>Merge Sort</strong>, or <strong>Binary Search</strong> step through comparisons, swaps, and search checks.
+      </p>
+
+      <div class="controls-grid">
+        <div class="control-item">
+          <label for="algo-select">Algorithm</label>
+          <select id="algo-select">
+            <option value="bubble">Bubble Sort (O(n&sup2;))</option>
+            <option value="merge">Merge Sort (O(n log n))</option>
+            <option value="binary_search">Binary Search on Sorted Array (O(log n))</option>
+          </select>
+        </div>
+
+        <div class="control-item">
+          <label for="dist-select">Array Distribution</label>
+          <select id="dist-select">
+            <option value="random">Random</option>
+            <option value="nearly_sorted">Nearly Sorted</option>
+            <option value="reversed">Reversed</option>
+          </select>
+        </div>
+
+        <div class="control-item">
+          <label for="size-range">Array Size: <span id="size-label">24</span></label>
+          <input id="size-range" type="range" min="10" max="60" value="24" />
+        </div>
+
+        <div class="control-item">
+          <label for="speed-range">Speed (ms/step): <span id="speed-label">120</span></label>
+          <input id="speed-range" type="range" min="25" max="500" step="25" value="120" />
+        </div>
+      </div>
+
+      <div id="target-row" class="target-row hidden">
+        <label for="target-input">Binary Search Target Value:</label>
+        <input id="target-input" type="number" value="45" />
+      </div>
+
+      <div class="playback-bar">
+        <button id="play-btn" class="btn btn-primary" type="button">Play</button>
+        <button id="pause-btn" class="btn btn-secondary" type="button">Pause</button>
+        <button id="step-btn" class="btn btn-secondary" type="button">Step Forward</button>
+        <button id="reset-btn" class="btn btn-outline" type="button">New Array &amp; Reset</button>
+      </div>
+
+      <div class="stats-strip">
+        <div><strong>Comparisons:</strong> <span id="stat-comparisons">0</span></div>
+        <div><strong>Swaps / Writes:</strong> <span id="stat-swaps">0</span></div>
+        <div><strong>Step:</strong> <span id="stat-step">0 / 0</span></div>
+        <div id="step-description" class="step-desc">Ready. Click Play or Step Forward.</div>
+      </div>
+
+      <div id="bars-stage" class="bars-stage" aria-label="Algorithm visualization bars"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>
+        <strong>Disclaimer:</strong> Independent educational &amp; computer science portfolio project.
+        Benchmarks are pre-computed in C++17 via GitHub Actions and visualized client-side in JavaScript.
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
