@@ -1,0 +1,9 @@
+# Ignore compiled C++ binaries, object files, and OS temporary files
+*.o
+*.obj
+*.exe
+*.out
+benchmark_runner
+tests_runner
+.DS_Store
+Thumbs.db
