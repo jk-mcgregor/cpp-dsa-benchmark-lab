@@ -1,0 +1,67 @@
+{
+  "language": "C++17",
+  "unit": "microseconds",
+  "input_sizes": [100, 1000, 5000, 10000],
+  "results": [
+    {
+      "n": 100,
+      "linked_list_insert_us": 2.73,
+      "vector_insert_us": 1.45,
+      "linked_list_search_us": 16.61,
+      "vector_search_us": 5.87,
+      "hash_insert_us": 16.35,
+      "hash_search_us": 2.98,
+      "hash_load_factor": 0.3906,
+      "bst_insert_us": 4.67,
+      "bst_search_us": 1.77,
+      "bst_height": 10,
+      "bubble_sort_us": 22.39,
+      "merge_sort_us": 5.07
+    },
+    {
+      "n": 1000,
+      "linked_list_insert_us": 16.84,
+      "vector_insert_us": 4.61,
+      "linked_list_search_us": 136.67,
+      "vector_search_us": 30.46,
+      "hash_insert_us": 120.20,
+      "hash_search_us": 2.26,
+      "hash_load_factor": 0.4883,
+      "bst_insert_us": 56.00,
+      "bst_search_us": 1.80,
+      "bst_height": 21,
+      "bubble_sort_us": 1948.30,
+      "merge_sort_us": 44.20
+    },
+    {
+      "n": 5000,
+      "linked_list_insert_us": 54.54,
+      "vector_insert_us": 10.26,
+      "linked_list_search_us": 600.94,
+      "vector_search_us": 138.68,
+      "hash_insert_us": 598.17,
+      "hash_search_us": 2.27,
+      "hash_load_factor": 0.6104,
+      "bst_insert_us": 356.20,
+      "bst_search_us": 3.02,
+      "bst_height": 32,
+      "bubble_sort_us": 47465.04,
+      "merge_sort_us": 264.08
+    },
+    {
+      "n": 10000,
+      "linked_list_insert_us": 118.19,
+      "vector_insert_us": 30.36,
+      "linked_list_search_us": 1149.94,
+      "vector_search_us": 274.39,
+      "hash_insert_us": 1186.96,
+      "hash_search_us": 3.00,
+      "hash_load_factor": 0.6104,
+      "bst_insert_us": 809.90,
+      "bst_search_us": 2.45,
+      "bst_height": 29,
+      "bubble_sort_us": 188271.06,
+      "merge_sort_us": 560.19
+    }
+  ]
+}
