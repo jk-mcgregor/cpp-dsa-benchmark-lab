@@ -14,16 +14,13 @@
 <body>
   <header class="site-header">
     <div class="container header-row">
-      <div class="brand-block">
-        <div class="eyebrow-row">
-          <span class="eyebrow-pill">C++17</span>
-          <span class="eyebrow-pill eyebrow-muted">&lt;chrono&gt; &amp; &lt;cassert&gt;</span>
-        </div>
+      <div>
+        <div class="brand-eyebrow">Systems Engineering &bull; C++17 &bull; &lt;chrono&gt;</div>
         <h1>C++17 Data Structures &amp; Algorithm Benchmark Lab</h1>
-        <p class="subtitle">Empirical runtime scaling, invariant verification, and step-by-step execution traces</p>
+        <p class="subtitle">Empirical Runtime Scaling, &lt;cassert&gt; Verification &amp; Interactive Stepper</p>
       </div>
       <div class="header-actions">
-        <button id="toggle-runbook-btn" class="btn btn-ghost" aria-expanded="false" aria-controls="runbook-drawer">
+        <button id="toggle-runbook-btn" class="btn btn-outline" aria-expanded="false" aria-controls="runbook-drawer">
           Runbook &amp; Repro
         </button>
       </div>
@@ -34,16 +31,14 @@
   <section id="runbook-drawer" class="runbook-drawer hidden" aria-label="Runbook and Repro Notes">
     <div class="container">
       <div class="runbook-drawer-header">
-        <div>
-          <h2>Runbook &amp; Repro Notes</h2>
-          <p class="runbook-intro">
-            Verification commands, local reproduction checks, and CI troubleshooting for C++17 builds and the web visualizer:
-          </p>
-        </div>
+        <h2>Runbook &amp; Repro Notes</h2>
         <button id="close-runbook-btn" class="btn btn-secondary btn-small" aria-label="Close Runbook &amp; Repro Notes">
           Close &times;
         </button>
       </div>
+      <p class="runbook-intro">
+        Verification steps for C++17 builds, unit tests, benchmark harnesses, visualizer checks, and CI troubleshooting:
+      </p>
       <div class="runbook-grid">
         <div class="runbook-panel">
           <h3>Repro &amp; Verification Steps</h3>
@@ -68,34 +63,9 @@
   </section>
 
   <main class="container main-content">
-    <!-- Summary Strip -->
-    <section class="metrics-strip" aria-label="Benchmark Complexity Overview">
-      <div class="metric-tile">
-        <span class="metric-label">Merge Sort Asymptotic</span>
-        <strong class="metric-val">O(N log N)</strong>
-        <span class="metric-note">Divide &amp; stable merge</span>
-      </div>
-      <div class="metric-tile">
-        <span class="metric-label">Bubble Sort Asymptotic</span>
-        <strong class="metric-val metric-warn">O(N&sup2;)</strong>
-        <span class="metric-note">Adjacent swap worst case</span>
-      </div>
-      <div class="metric-tile">
-        <span class="metric-label">Hash Probing Policy</span>
-        <strong class="metric-val">Linear + Tombstone</strong>
-        <span class="metric-note">Preserves probe chains</span>
-      </div>
-      <div class="metric-tile">
-        <span class="metric-label">Build &amp; Timing</span>
-        <strong class="metric-val">-O2 &bull; &lt;chrono&gt;</strong>
-        <span class="metric-note">Strict C++17 warnings</span>
-      </div>
-    </section>
-
-    <!-- Controls & Stepper Bar -->
     <section class="card controls-card" aria-label="Benchmark and Stepper Controls">
       <div class="controls-grid">
-        <div class="field-group">
+        <div>
           <label for="algorithm-select">Algorithm / Structure Trace</label>
           <select id="algorithm-select">
             <option value="merge_sort">merge_sort vs. bubble_sort (N growth)</option>
@@ -104,438 +74,50 @@
             <option value="linked_list">SinglyLinkedList (insert / erase / traversal)</option>
           </select>
         </div>
-        <div class="field-group">
+        <div>
           <label for="max-n-select">Benchmark Input Size Cap (N)</label>
           <select id="max-n-select">
-            <option value="250">Up to N = 250 (Fast CI cap)</option>
+            <option value="250">Up to N = 250 (Fast CI-friendly)</option>
             <option value="500" selected>Up to N = 500</option>
             <option value="1000">Up to N = 1,000</option>
           </select>
         </div>
       </div>
-
       <div class="stepper-bar">
-        <div class="stepper-buttons">
-          <button id="prev-step-btn" class="btn btn-secondary">Previous Step</button>
-          <button id="next-step-btn" class="btn btn-primary">Next Step</button>
-          <button id="reset-step-btn" class="btn btn-outline">Reset</button>
-        </div>
+        <button id="prev-step-btn" class="btn btn-secondary">Previous Step</button>
+        <button id="next-step-btn" class="btn btn-primary">Next Step</button>
+        <button id="reset-step-btn" class="btn btn-outline">Reset</button>
         <span id="step-indicator" class="step-indicator">Step 1 / 4</span>
       </div>
     </section>
 
-    <!-- Primary Lab Workspace: Chart + Stepper -->
     <section class="lab-grid">
-      <div class="card chart-card">
+      <div class="card">
         <div class="card-header">
-          <div>
-            <h2>Runtime Scaling Chart (&lt;chrono&gt;)</h2>
-            <p class="card-sub">Empirical &amp; reference microsecond scaling across input size N</p>
-          </div>
-          <span id="chart-source-label" class="data-badge">Sampled timing curve across N</span>
+          <h2>Runtime Scaling Chart (&lt;chrono&gt;)</h2>
+          <span id="chart-source-label" class="muted-text">Sampled timing curve across N</span>
         </div>
         <div class="chart-wrap">
           <canvas id="benchmarkChart"></canvas>
         </div>
       </div>
 
-      <div class="card stepper-card">
+      <div class="card">
         <div class="card-header">
-          <div>
-            <h2>Operation Stepper State</h2>
-            <p class="card-sub">Step-by-step execution state &amp; invariant checks</p>
-          </div>
+          <h2>Operation Stepper State</h2>
           <span id="step-tag" class="pill">C++17 Trace</span>
         </div>
         <h3 id="step-title" class="step-title">1. Empty &amp; Single-Element Base Cases</h3>
         <p id="step-desc" class="step-desc"></p>
-        <div class="state-label">Execution State</div>
         <pre id="step-state-box" class="state-box"></pre>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-row">
-      <span>C++17 Data Structures &amp; Algorithm Benchmark Lab</span>
-      <span class="footer-sep">&bull;</span>
-      <span>Built with C++17, Chart.js &amp; GitHub Actions</span>
+    <div class="container">
+      <p>C++17 Data Structures &amp; Algorithm Benchmark Lab &bull; Verification &amp; Stepper Visualizer</p>
     </div>
   </footer>
 </body>
 </html>
-```[cite: 25]
-
----
-
-## `docs/style.css`
-
-```css
-:root {
-  --bg: #070b14;
-  --surface: #0e1626;
-  --surface-raised: #141f36;
-  --surface-panel: #18243d;
-  --border: #1e2d4a;
-  --border-strong: #2d436b;
-  --text: #eef2f7;
-  --text-bright: #ffffff;
-  --text-secondary: #cbd5e1;
-  --muted: #8fa3bf;
-  --accent: #38bdf8;
-  --accent-strong: #0284c7;
-  --accent-soft: rgba(56, 189, 248, 0.12);
-  --accent-border: rgba(56, 189, 248, 0.32);
-  --warn: #fb923c;
-  --code-bg: #060911;
-  --code-text: #a5d8ff;
-  --radius-lg: 14px;
-  --radius-md: 10px;
-  --radius-sm: 7px;
-  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.36);
-}
-
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-html {
-  color-scheme: dark;
-}
-
-body {
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background-color: var(--bg);
-  background-image: radial-gradient(circle at 18% 0%, rgba(56, 189, 248, 0.08), transparent 42%),
-                    radial-gradient(circle at 85% 10%, rgba(59, 130, 246, 0.07), transparent 45%);
-  color: var(--text);
-  line-height: 1.55;
-  min-height: 100vh;
-}
-
-.hidden {
-  display: none !important;
-}
-
-.container {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 0 1.5rem;
-}
-
-/* Top Header */
-.site-header {
-  background: linear-gradient(180deg, rgba(16, 26, 46, 0.96) 0%, rgba(10, 16, 30, 0.98) 100%);
-  border-bottom: 1px solid var(--border);
-  padding: 1.5rem 0;
-}
-
-.header-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1.25rem;
-}
-
-.eyebrow-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.45rem;
-}
-
-.eyebrow-pill {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 0.18rem 0.55rem;
-  border-radius: 999px;
-  background-color: var(--accent-soft);
-  color: var(--accent);
-  border: 1px solid var(--accent-border);
-}
-
-.eyebrow-muted {
-  background-color: rgba(148, 163, 184, 0.1);
-  color: var(--text-secondary);
-  border-color: rgba(148, 163, 184, 0.22);
-}
-
-.site-header h1 {
-  font-size: clamp(1.35rem, 2.4vw, 1.8rem);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--text-bright);
-}
-
-.subtitle {
-  color: var(--muted);
-  font-size: 0.92rem;
-  margin-top: 0.25rem;
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-/* Buttons */
-.btn {
-  font-family: inherit;
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-  font-size: 0.86rem;
-  font-weight: 600;
-  padding: 0.55rem 0.95rem;
-  border: 1px solid var(--border-strong);
-  background-color: var(--surface-raised);
-  color: var(--text);
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
-}
-
-.btn:hover:not(:disabled) {
-  border-color: var(--accent);
-  background-color: var(--surface-panel);
-}
-
-.btn:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.btn-ghost {
-  background-color: rgba(56, 189, 248, 0.08);
-  border-color: var(--accent-border);
-  color: var(--text-bright);
-}
-
-.btn-ghost:hover:not(:disabled) {
-  background-color: rgba(56, 189, 248, 0.18);
-  border-color: var(--accent);
-}
-
-.btn-primary {
-  background-color: var(--accent);
-  border-color: var(--accent);
-  color: #04101d;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background-color: #7dd3fc;
-  border-color: #7dd3fc;
-}
-
-.btn-secondary {
-  background-color: var(--surface-raised);
-  border-color: var(--border-strong);
-  color: var(--text);
-}
-
-.btn-outline {
-  background-color: transparent;
-  border-color: var(--border-strong);
-  color: var(--text-secondary);
-}
-
-.btn-small {
-  padding: 0.38rem 0.75rem;
-  font-size: 0.82rem;
-}
-
-/* Runbook & Repro Drawer */
-.runbook-drawer {
-  background-color: #0a101d;
-  border-bottom: 1px solid var(--border-strong);
-  padding: 1.6rem 0 1.85rem;
-}
-
-.runbook-drawer-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
-  margin-bottom: 1.15rem;
-}
-
-.runbook-drawer-header h2 {
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: var(--text-bright);
-}
-
-.runbook-intro {
-  color: var(--muted);
-  font-size: 0.9rem;
-  margin-top: 0.2rem;
-}
-
-.runbook-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-  gap: 1.25rem;
-}
-
-.runbook-panel {
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 1.25rem 1.35rem;
-}
-
-.runbook-panel h3 {
-  color: var(--accent);
-  font-size: 1rem;
-  font-weight: 600;
-  margin-bottom: 0.8rem;
-}
-
-.runbook-panel ul {
-  padding-left: 1.2rem;
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-}
-
-.runbook-panel li {
-  margin-bottom: 0.6rem;
-}
-
-.runbook-panel li:last-child {
-  margin-bottom: 0;
-}
-
-.runbook-panel strong {
-  color: var(--text-bright);
-  font-weight: 600;
-}
-
-code {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.84em;
-  background-color: var(--code-bg);
-  color: var(--code-text);
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  padding: 0.12rem 0.38rem;
-}
-
-/* Main Content */
-.main-content {
-  padding: 1.75rem 0 2.75rem;
-}
-
-/* Top KPI Strip */
-.metrics-strip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-  margin-bottom: 1.25rem;
-}
-
-@media (max-width: 960px) {
-  .metrics-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 520px) {
-  .metrics-strip {
-    grid-template-columns: 1fr;
-  }
-}
-
-.metric-tile {
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 1rem 1.15rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  box-shadow: var(--shadow-card);
-}
-
-.metric-label {
-  font-size: 0.78rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-
-.metric-val {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 1.18rem;
-  font-weight: 600;
-  color: var(--text-bright);
-}
-
-.metric-warn {
-  color: var(--warn);
-}
-
-.metric-note {
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-
-/* Cards */
-.card {
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 1.35rem 1.45rem;
-  box-shadow: var(--shadow-card);
-}
-
-.controls-card {
-  margin-bottom: 1.25rem;
-}
-
-.controls-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1.15rem;
-  margin-bottom: 1.15rem;
-}
-
-.field-group label {
-  display: block;
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-  margin-bottom: 0.45rem;
-}
-
-select {
-  width: 100%;
-  background-color: var(--surface-raised);
-  color: var(--text-bright);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  padding: 0.6rem 0.8rem;
-  font-family: inherit;
-  font-size: 0.9rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-select:focus {
-  outline: none;
-  border-color: var(--accent);
-}
-
-.stepper-bar {
-  display: flex;
-  align
